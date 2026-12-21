@@ -30,9 +30,7 @@ valid frame" and recorded the viewer as "unknown", which read as a viewer defect
 Without a display, `scripts/android-emulator.sh start /path/to/Android/Sdk` runs the
 same AVD headless in a container (`stop`, `status`), unprivileged and with KVM. It
 uses the same 4 GiB memory budget as the AVD configuration; a 2 GiB command-line
-override caused Android system/launcher ANRs during a fresh API 36 run.
-It
-hands the container the host's console token (`~/.emulator_console_auth_token`,
+override caused Android system/launcher ANRs during a fresh API 36 run. It hands the container the host's console token (`~/.emulator_console_auth_token`,
 created if missing): the emulator otherwise writes a fresh token into the container's
 own home, and the host's `adb emu`, which the gestures and the rotation go through,
 is refused. `start` clears the lock files a lab stopped from outside leaves in the AVD
