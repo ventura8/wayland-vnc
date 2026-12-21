@@ -72,7 +72,7 @@ start)
     -e "ANDROID_SDK_ROOT=$android_sdk" wayland-vnc-android:dev \
     -avd "$avd_name" \
     -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader \
-    -accel on -ports 5554,5555 -memory 2048 "${emulator_extra[@]}"
+    -accel on -ports 5554,5555 -memory 4096 "${emulator_extra[@]}"
   echo "Use $adb -s 127.0.0.1:5555 wait-for-device"
   ;;
 stop)
