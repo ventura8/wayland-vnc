@@ -89,7 +89,7 @@ def test_invalid_error_endpoints_are_disabled(dsn):
     monitor.close()
 
 
-def test_independent_consent_and_validation():
+def test_independent_opt_out_and_validation():
     assert set(telemetry.destinations(dict(ENV, WAYLAND_VNC_TELEMETRY_ERRORS="0"))) == {"analytics"}
     assert set(telemetry.destinations(dict(ENV, WAYLAND_VNC_TELEMETRY_ANALYTICS="0"))) == {"errors"}
     assert "analytics" not in telemetry.destinations(
@@ -100,11 +100,14 @@ def test_independent_consent_and_validation():
     )
 
 
-def test_cli_smoke_reaches_both_destinations(configured, capsys):
+def test_cli_smoke_reaches_default_enabled_destinations(configured, capsys, monkeypatch):
+    monkeypatch.delenv("WAYLAND_VNC_TELEMETRY_ERRORS")
+    monkeypatch.delenv("WAYLAND_VNC_TELEMETRY_ANALYTICS")
     assert cli.main(["telemetry", "--test", "--json"]) == 0
     output = json.loads(capsys.readouterr().out)
     assert output["delivery"] == {"sent": 2, "failed": 0, "dropped": 0}
     assert output["errors"] and output["analytics"]
+    assert output["enabled"] == {"errors": True, "analytics": True}
     logs = next(call for call in configured if call[2] == "/")
     event = json.loads(logs[3])
     assert event["operation"] == "smoke"
@@ -248,7 +251,9 @@ def test_status_is_safe_and_disabled_smoke_fails(monkeypatch, capsys):
     for key in ENV:
         monkeypatch.delenv(key, raising=False)
     assert cli.main(["telemetry", "--json"]) == 0
-    assert json.loads(capsys.readouterr().out)["errors"] is False
+    status = json.loads(capsys.readouterr().out)
+    assert status["errors"] is False
+    assert status["enabled"] == {"errors": True, "analytics": True}
     assert cli.main(["telemetry", "--test", "--json"]) == 2
     telemetry.reporter.cache_clear()
 
@@ -291,3 +296,10 @@ def test_worker_start_failure_disables_optional_telemetry(monkeypatch, http_boun
     assert monitor.worker is None
     assert monitor.destinations == {}
     assert http_boundary == []
+
+
+@pytest.mark.parametrize("disabled", ["errors", "analytics"])
+def test_opt_out_is_independent_of_the_other_channels_default(disabled):
+    env = {key: value for key, value in ENV.items() if not key.startswith("WAYLAND_VNC_TELEMETRY_")}
+    env[f"WAYLAND_VNC_TELEMETRY_{disabled.upper()}"] = "0"
+    assert set(telemetry.destinations(env)) == {"errors", "analytics"} - {disabled}

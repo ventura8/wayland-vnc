@@ -1,4 +1,4 @@
-"""Opt-in, allowlisted Better Stack signals with bounded background delivery.
+"""Default-on, opt-out Better Stack signals with bounded background delivery.
 
 No raw messages, locals, command arguments, addresses or user identifiers cross
 this boundary. Native servers replace the Python process; their crashes require
@@ -53,10 +53,15 @@ class Destination:
     headers: dict = field(repr=False)
 
 
+def channel_enabled(environ: dict, channel: str) -> bool:
+    """Both channels default on; an explicit value other than 1 disables a channel."""
+    return environ.get(f"WAYLAND_VNC_TELEMETRY_{channel.upper()}", "1") == "1"
+
+
 def destinations(environ: dict) -> dict[str, Destination]:
-    """A destination exists only with explicit consent and valid configuration."""
+    """A default-enabled channel still needs valid ingestion configuration."""
     result = {}
-    if environ.get("WAYLAND_VNC_TELEMETRY_ERRORS") == "1":
+    if channel_enabled(environ, "errors"):
         try:
             dsn = urlsplit(environ.get("WAYLAND_VNC_BETTER_STACK_DSN", ""))
         except ValueError:
@@ -81,7 +86,7 @@ def destinations(environ: dict) -> dict[str, Destination]:
                     "X-Sentry-Auth": f"Sentry sentry_version=7, sentry_key={dsn.username}",
                 },
             )
-    if environ.get("WAYLAND_VNC_TELEMETRY_ANALYTICS") == "1":
+    if channel_enabled(environ, "analytics"):
         host = environ.get("WAYLAND_VNC_BETTER_STACK_HOST", "")
         token = environ.get("WAYLAND_VNC_BETTER_STACK_TOKEN", "")
         if HOST.fullmatch(host) and re.fullmatch(r"[A-Za-z0-9]+", token):
@@ -134,6 +139,9 @@ class Reporter:
 
     def __init__(self, environ=None, *, send=post, clock=time.monotonic):
         env = os.environ if environ is None else environ
+        self.enabled = {
+            channel: channel_enabled(env, channel) for channel in ("errors", "analytics")
+        }
         self.destinations = destinations(env)
         self.environment = env.get("WAYLAND_VNC_TELEMETRY_ENVIRONMENT", "production")
         if self.environment not in {"production", "staging", "test"}:

@@ -193,12 +193,16 @@ def _telemetry(args, monitor):
         monitor.close()
     result = {
         "schema_version": 1,
+        "enabled": dict(monitor.enabled),
         "errors": "errors" in monitor.destinations,
         "analytics": "analytics" in monitor.destinations,
         "environment": monitor.environment,
         "release": monitor.release,
         "delivery": dict(monitor.counts),
-        "message": "Telemetry is opt-in. HTTP acceptance must be verified in Better Stack.",
+        "message": (
+            "Telemetry defaults on with valid ingestion configuration. "
+            "Set WAYLAND_VNC_TELEMETRY_ERRORS=0 and WAYLAND_VNC_TELEMETRY_ANALYTICS=0 to opt out."
+        ),
     }
     _emit(result, args.json)
     if args.test and monitor.counts["sent"] != len(monitor.destinations):

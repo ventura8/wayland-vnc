@@ -1,6 +1,7 @@
 # Better Stack errors and analytics
 
-Both channels are off by default and independently opt-in. The installed CLI,
+Both channels are enabled by default and independently opt-out. Valid ingestion
+configuration is still required; an unconfigured installation sends no data. The installed CLI,
 GTK settings app and terminal launcher share `wayland_vnc.telemetry`. No additional
 Python package is required: errors use the documented Sentry envelope protocol,
 and analytics use Better Stack's JSON HTTP ingestion. This small transport avoids
@@ -15,21 +16,24 @@ DSN and Logs token from the respective Better Stack ingestion pages.
 
 | Environment variable | Purpose |
 | --- | --- |
-| `WAYLAND_VNC_TELEMETRY_ERRORS=1` | Consent to sanitized error reports |
+| `WAYLAND_VNC_TELEMETRY_ERRORS=0` | Opt out of sanitized error reports; unset or `1` enables |
 | `WAYLAND_VNC_BETTER_STACK_DSN` | Errors application DSN |
-| `WAYLAND_VNC_TELEMETRY_ANALYTICS=1` | Consent to bounded operational analytics |
+| `WAYLAND_VNC_TELEMETRY_ANALYTICS=0` | Opt out of operational analytics; unset or `1` enables |
 | `WAYLAND_VNC_BETTER_STACK_HOST` | Logs ingestion hostname, without scheme or path |
 | `WAYLAND_VNC_BETTER_STACK_TOKEN` | Logs source ingestion token |
 | `WAYLAND_VNC_TELEMETRY_ENVIRONMENT` | `production`, `staging`, or `test`; defaults to production |
 
 Source a trusted private file with `set -a; . /path/to/private.env; set +a` before
 launching the CLI or settings app. Do not paste credentials into shell arguments or
-issue reports. Consent applies to the process and its children. To disable a channel,
-unset its consent variable or set it to `0`, then relaunch the application. This
-integration does not change or restart the host's systemd user service.
+issue reports. Preferences apply to the process and its children. To opt out, set
+`WAYLAND_VNC_TELEMETRY_ERRORS=0` and `WAYLAND_VNC_TELEMETRY_ANALYTICS=0` in that file,
+then relaunch the application. Either channel can be disabled independently.
+Unsetting a preference restores its enabled default. This integration does not
+change or restart the host's systemd user service.
 
-`wayland-vnc telemetry --json` reports enabled destinations, environment, release,
-and delivery counts without showing credentials. Invalid endpoint configuration
+`wayland-vnc telemetry --json` reports the `enabled` preferences separately from
+active `errors` and `analytics` destinations, plus environment, release and delivery
+counts without showing credentials. Invalid endpoint configuration
 disables the affected destination. Only HTTPS Better Stack ingestion hosts are
 accepted; userinfo, query strings, ports and redirects are not accepted as alternate
 destinations. An invalid DSN does not disable independently configured analytics.
@@ -101,7 +105,7 @@ or notification-delivery claim is made from synthetic test traffic.
 Exclude `test` and `operation=smoke` from production alerts. Group production errors
 by release and operation; investigate new groups and regressions before release.
 Distinguish no received reports from a healthy application: offline clients, missing
-configuration, consent and dropped events all affect reporting. Do not install an
+configuration, opt-outs and dropped events all affect reporting. Do not install an
 uptime heartbeat for an intermittently running desktop app.
 
 Use the connector's current `query_help` before constructing SQL. Analytics fields

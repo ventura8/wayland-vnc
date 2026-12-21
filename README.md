@@ -1,7 +1,8 @@
 # wayland-vnc
 
-Optional [Better Stack error reporting and operational analytics](docs/observability.md)
-are available from v1.0.5. Both are off by default. Run `wayland-vnc telemetry --json`
+[Better Stack error reporting and operational analytics](docs/observability.md)
+are enabled by default from v1.0.5 when ingestion is configured, with independent opt-outs.
+Run `wayland-vnc telemetry --json`
 to inspect status; see the guide for private configuration and live verification.
 
 [![Release asset downloads](https://img.shields.io/github/downloads/ventura8/wayland-vnc/total?label=release%20downloads&color=blue)](https://github.com/ventura8/wayland-vnc/releases)
