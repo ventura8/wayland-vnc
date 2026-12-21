@@ -49,7 +49,9 @@ GitHub release automation.
   exact commit that gets tagged (`docs/evidence-store.md`); an amend after the run
   invalidates every record.
 - Mark missing tests/prerequisites `blocked` / `not-run` with a reason — never a pass
-  or a silent skip. No stable release before all targets qualify.
+  or a silent skip. No stable release before all targets qualify, except the
+  maintainer-authorized v1.0.5 publication exception of 21 December 2026. That version
+  is a normal release with incomplete qualification disclosed; no support claim changes.
 - Never commit credentials, APKs, viewer binaries, personal screenshots, keys, or
   troubleshooting logs. `artifacts/` is Git-ignored; the fixture password is never
   printed or passed on a command line.

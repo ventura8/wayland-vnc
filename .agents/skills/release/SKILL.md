@@ -131,3 +131,10 @@ Release progress:
 - [ ] Evidence published for the exact SHA being tagged (desktop and Android viewers)
 - [ ] AGENTS.md current-version line + skill tree updated
 ```
+
+## v1.0.5 publication exception
+
+On 21 December 2026 the maintainer explicitly requested v1.0.5 as a normal release,
+not a prerelease, despite incomplete qualification. The workflow overrides the
+publication label for that exact tag only. Evidence validation, the PPA qualification
+notice and support claims remain unchanged; later versions retain the default gate.
