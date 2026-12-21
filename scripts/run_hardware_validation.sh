@@ -260,13 +260,13 @@ fi
 
 connection_file() { # host password name -> path
   local file="$out/$3.vnc"
-  python3 - "$1" "$2" >"$file" <<'PY'
+  printf '%s' "$2" | python3 -c '
 import sys
 
 from wayland_vnc.hardware import connection_file
 
-print(connection_file(sys.argv[1], sys.argv[2]), end="")
-PY
+print(connection_file(sys.argv[1], sys.stdin.read()), end="")
+' "$1" >"$file"
   chmod 600 "$file"
   echo "$file"
 }

@@ -500,6 +500,11 @@ def wait_for_backend(
     return False
 
 
+def grd_control(which: Callable[[str], str | None]) -> str | None:
+    """Use the bundled VNC-capable tool before a distribution's RDP-only grdctl."""
+    return which("/opt/wayland-vnc/grd/bin/grdctl") or which("grdctl")
+
+
 def sync_backend_password(
     credentials: Credentials, *, which: Callable[[str], str | None], run=None, capabilities=None
 ) -> str | None:
@@ -520,7 +525,7 @@ def sync_backend_password(
     """
     run = _run if run is None else run
     backend, _reason = select_backend(collect() if capabilities is None else capabilities)
-    grdctl = which("grdctl")
+    grdctl = grd_control(which)
     if backend != "grd" or grdctl is None:
         return None
     if grd_password(run=run, which=which) == credentials.password:
@@ -593,7 +598,7 @@ def serve_grd(credentials: Credentials, host: Host, directory: Path | None = Non
     """
     which, run = host.which, host.run
     directory = config_dir() if directory is None else directory
-    systemctl, grdctl, gsettings = which("systemctl"), which("grdctl"), which("gsettings")
+    systemctl, grdctl, gsettings = which("systemctl"), grd_control(which), which("gsettings")
     if not (systemctl and grdctl and gsettings):
         raise RuntimeError(
             "This desktop is served by GNOME Remote Desktop, but grdctl, gsettings or "

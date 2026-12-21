@@ -7,6 +7,8 @@ wayland-vnc (1.0.5) resolute; urgency=medium
     packaging coverage and an observability guide based on RoRadio and
     Whisper Pro ASR implementation lessons.
   * No desktop is release-qualified without exact-commit viewer evidence.
+  * Prefer the private VNC-capable grdctl over RDP-only distribution builds;
+    keep hardware-test passwords out of process arguments.
 
  -- ventura8 <alexandrescu.sergiu@gmail.com>  Mon, 21 Dec 2026 22:00:00 +0200
 

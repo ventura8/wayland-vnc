@@ -1,5 +1,15 @@
 # Development
 
+## GNOME control tool
+
+When `wayland-vnc-grd` is installed, provisioning and password changes prefer
+`/opt/wayland-vnc/grd/bin/grdctl`. A distribution's `/usr/bin/grdctl` may be RDP-only
+even while our private daemon serves VNC. Fall back to the distribution tool only
+when the private executable is unavailable. The runtime tests cover both choices.
+
+The hardware-validation runner passes its disposable viewer password to the
+connection-file helper over stdin, never through process arguments.
+
 The container Markdown linter scans all owned documents, including new untracked
 files. Generated `.venv` dependency licenses are excluded alongside vendor and
 artifact directories; their upstream formatting is not a project lint defect.

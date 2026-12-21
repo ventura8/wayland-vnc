@@ -391,6 +391,49 @@ def _tools(name):
     return f"/usr/bin/{name}" if name in ("grdctl", "systemctl") else None
 
 
+def test_grd_control_prefers_private_vnc_tool_and_falls_back():
+    private = "/opt/wayland-vnc/grd/bin/grdctl"
+    available = {private: private, "grdctl": "/usr/bin/grdctl"}
+    assert runtime.grd_control(available.get) == private
+    del available[private]
+    assert runtime.grd_control(available.get) == "/usr/bin/grdctl"
+    assert runtime.grd_control({}.get) is None
+
+
+def test_gnome_provisioning_uses_private_grdctl(tmp_path):
+    calls = []
+    host, _ = _grd_host(calls, vnc_enabled=False)
+    private = "/opt/wayland-vnc/grd/bin/grdctl"
+    invoked = []
+
+    def run(args, stdin=None):
+        invoked.append(args[0])
+        return host.run(args, stdin)
+
+    selected = dataclasses.replace(
+        host, which=lambda name: private if name == private else host.which(name), run=run
+    )
+    _serve_gnome(tmp_path, selected)
+    assert private in invoked
+    assert "/usr/bin/grdctl" not in invoked
+
+
+def test_password_update_uses_private_grdctl(monkeypatch):
+    monkeypatch.setattr(runtime, "grd_password", lambda **_kw: "previous")
+    private = "/opt/wayland-vnc/grd/bin/grdctl"
+    calls = []
+
+    def run(args, stdin=None):
+        calls.append((args, stdin))
+        return subprocess.CompletedProcess(args, 0, "", "")
+
+    tools = {private: private, "grdctl": "/usr/bin/grdctl"}
+    runtime.sync_backend_password(
+        runtime.Credentials("vnc", "testonly"), which=tools.get, run=run, capabilities=GNOME
+    )
+    assert calls == [([private, "vnc", "set-password"], "testonly\n")]
+
+
 def test_sync_backend_password_pushes_into_grd_over_stdin_and_applies_it(monkeypatch):
     """Writing the keyring is not enough: the daemon caches the old password."""
     monkeypatch.setattr(runtime, "grd_password", lambda **_kw: "previous1")
