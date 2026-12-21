@@ -89,8 +89,10 @@ The maintainer setup uses the European region with 90-day source retention:
 - [Operations dashboard](https://telemetry.betterstack.com/team/t657889/dashboards/1259629)
 
 The dashboard's three queries were verified against received v1.0.5 test events:
-observed events by operation, observed events by release, and average operation
-duration. Every series carries its environment. Four labels (`event`, `operation`,
+observed events by operation, observed events by release, and average CLI duration.
+Duration includes only timed CLI completion/failure events, excluding starts,
+synthetic smoke and untimed GUI/TUI events. Every series carries its environment.
+Four labels (`event`, `operation`,
 `release`, `environment`) and the `operation_duration_ms` average/maximum extraction
 apply to new data only. No historical rebuild was requested. No production alert
 or notification-delivery claim is made from synthetic test traffic.
