@@ -25,7 +25,7 @@ install -d -m 755 "$site" "$bindir" "$sharedir" "$docdir" "$unitdir"
 # tooling (image_evidence, fixture_smoke, desktop_scenarios, manual_input,
 # qualification, __main__) is not shipped, so the package has no Pillow dependency.
 for module in __init__ cli runtime probe backends installer tui settings settings_app \
-  settings_dialogs i18n; do
+  settings_dialogs i18n telemetry; do
   install -m 644 "$repo_root/src/wayland_vnc/$module.py" "$site/$module.py"
 done
 
@@ -125,7 +125,7 @@ install -m 644 "$repo_root/packaging/systemd/wayland-vnc.service" \
 # Documentation shipped with every package kind.
 install -m 644 "$repo_root/README.md" "$docdir/README.md"
 install -m 644 "$repo_root/SECURITY.md" "$docdir/SECURITY.md"
-for doc in development testing implementation-status; do
+for doc in development testing implementation-status observability; do
   [[ -f "$repo_root/docs/$doc.md" ]] && install -m 644 "$repo_root/docs/$doc.md" "$docdir/$doc.md"
 done
 

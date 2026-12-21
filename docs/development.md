@@ -1,5 +1,9 @@
 # Development
 
+The container Markdown linter scans all owned documents, including new untracked
+files. Generated `.venv` dependency licenses are excluded alongside vendor and
+artifact directories; their upstream formatting is not a project lint defect.
+
 The packages install a working product: a hardened systemd **user** unit that runs
 WayVNC inside the logged-in Wayland session, enabled and started at install, with a
 random viewer password generated on first start. `serve` fails closed on anything but

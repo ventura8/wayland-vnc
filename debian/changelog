@@ -1,3 +1,15 @@
+wayland-vnc (1.0.5) resolute; urgency=medium
+
+  * Add independent opt-in Better Stack Errors and operational analytics for
+    the CLI, settings application and terminal launcher. Strip private data
+    before transport and bound queue size, duplicate reports and shutdown.
+  * Add safe telemetry status and synthetic verification commands, shared
+    packaging coverage and an observability guide based on RoRadio and
+    Whisper Pro ASR implementation lessons.
+  * No desktop is release-qualified without exact-commit viewer evidence.
+
+ -- ventura8 <alexandrescu.sergiu@gmail.com>  Mon, 21 Dec 2026 22:00:00 +0200
+
 wayland-vnc (1.0.4) resolute; urgency=medium
 
   * This package behaves exactly as in 1.0.3, and wayland-vnc-grd as in 1.0.1.

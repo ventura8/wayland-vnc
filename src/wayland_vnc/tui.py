@@ -14,7 +14,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from wayland_vnc import runtime
+from wayland_vnc import runtime, telemetry
 from wayland_vnc.probe import collect, report
 
 SERVICE = "wayland-vnc.service"
@@ -166,6 +166,8 @@ class Menu:
             # Ctrl-D at the password prompt: the action is cancelled, the menu stays.
             return "Cancelled."
         except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as error:
+            telemetry.reporter().error(error, "tui")
+            telemetry.reporter().event("operation.failed", "tui", exit_code=2)
             return f"Failed: {error}"
 
     def run(self, screen: Screen) -> list[str]:
@@ -224,6 +226,7 @@ class CursesScreen(Screen):  # pragma: no cover - thin curses adapter over the t
 
 
 def main() -> int:  # pragma: no cover - the curses wrapper is exercised interactively
+    telemetry.reporter().event("operation.started", "tui")
     install = Installation(
         config_dir=runtime.config_dir(),
         which=shutil.which,
@@ -245,6 +248,7 @@ def main() -> int:  # pragma: no cover - the curses wrapper is exercised interac
         return Menu(install, read_secret=read_secret).run(CursesScreen(window))
 
     curses.wrapper(run)
+    telemetry.reporter().event("operation.completed", "tui")
     return 0
 
 
