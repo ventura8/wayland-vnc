@@ -60,15 +60,15 @@ def product_version() -> str:
     from a source checkout. An unreadable file yields "unknown" rather than stopping
     the window from opening over something cosmetic.
     """
-    module = Path(__file__).resolve()
-    for parent in module.parents:
-        candidate = parent / "share" / "wayland-vnc" / "VERSION"
-        if candidate.is_file():
-            return candidate.read_text(encoding="utf-8").strip() or "unknown"
-    checkout = module.parent.parent.parent / "VERSION"
     try:
+        module = Path(__file__).resolve()
+        for parent in module.parents:
+            candidate = parent / "share" / "wayland-vnc" / "VERSION"
+            if candidate.is_file():
+                return candidate.read_text(encoding="utf-8").strip() or "unknown"
+        checkout = module.parent.parent.parent / "VERSION"
         return checkout.read_text(encoding="utf-8").strip() or "unknown"
-    except OSError:
+    except (OSError, UnicodeError):
         return "unknown"
 
 

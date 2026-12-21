@@ -106,3 +106,10 @@ anything else. Pushing is done from the trusted runner with the maintainer's own
 credentials. This setup was completed for `ventura8/wayland-vnc` on 2026-09-17 (repository
 created with an empty `main`, deploy key "wayland-vnc release gate" registered read-only,
 `EVIDENCE_DEPLOY_KEY` stored at repository scope).
+
+## v1.0.5 publication exception
+
+On 21 December 2026 the maintainer explicitly requested v1.0.5 as a normal release,
+not a prerelease, despite incomplete qualification. The workflow overrides the
+publication label for that exact tag only. Evidence validation, the PPA qualification
+notice and support claims remain unchanged; later versions retain the default gate.

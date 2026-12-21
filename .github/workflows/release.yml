@@ -74,7 +74,8 @@ jobs:
   # carry valid evidence for the tagged commit. Without it a tag published a stable
   # GitHub release with no evidence at all, which is exactly the claim the
   # qualification contract exists to prevent. Absent or invalid evidence does not
-  # fail the tag: it downgrades the GitHub release to a prerelease, and the PPA
+  # fail the tag: normally it marks the GitHub release as a prerelease. The maintainer
+  # explicitly requested normal publication for v1.0.5 only on 2026-12-21. The PPA
   # upload (which tracks every tag, by the maintainer's decision) says the same in
   # its changelog, so artifacts are still produced but nothing claims to be qualified.
   qualification-gate:
@@ -123,8 +124,8 @@ jobs:
           if [ ! -f "$EVIDENCE_ROOT/records.json" ]; then
             echo "qualified=false" >> "$GITHUB_OUTPUT"
             echo "::warning title=Not release-qualified::The evidence store holds no \
-            records for this commit (or could not be read). Publishing a prerelease; \
-            the PPA changelog says so too."
+            records for this commit (or could not be read). Qualification remains \
+            incomplete regardless of the publication label; the PPA changelog says so."
             exit 0
           fi
           if PYTHONPATH=src /tmp/gate/bin/python scripts/check-release.py \
@@ -134,8 +135,8 @@ jobs:
           else
             echo "qualified=false" >> "$GITHUB_OUTPUT"
             echo "::warning title=Not release-qualified::The evidence for this commit \
-            does not satisfy the qualification contract. Publishing a prerelease; the \
-            PPA changelog says so too."
+            does not satisfy the qualification contract. The PPA changelog records \
+            this independently of the publication label."
           fi
 
   upload-to-ppa:
@@ -416,6 +417,6 @@ jobs:
           body_path: docs/releases/${{ github.ref_name }}_github_description.md
           generate_release_notes: false
           draft: false
-          # Only evidence makes a release stable. Without it the artifacts are still
-          # published, but as a prerelease, so nothing implies a qualified desktop.
-          prerelease: ${{ needs.qualification-gate.outputs.qualified != 'true' }}
+          # One-release maintainer exception (2026-12-21): v1.0.5 is a normal release
+          # with incomplete qualification disclosed. Other tags keep the evidence gate.
+          prerelease: ${{ needs.qualification-gate.outputs.qualified != 'true' && github.ref_name != 'v1.0.5' }}

@@ -12,7 +12,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from wayland_vnc import i18n, runtime
+from wayland_vnc import i18n, runtime, telemetry
 from wayland_vnc.i18n import _
 from wayland_vnc.settings import (
     ISSUE_URL,
@@ -138,6 +138,8 @@ def credential_form(kit: Toolkit, actions: Actions, on_done: Callable[[], None])
         try:
             actions.set_credential(username.get_text(), password.get_text())
         except (ValueError, RuntimeError, OSError) as failure:
+            telemetry.reporter().error(failure, "settings-action")
+            telemetry.reporter().event("operation.failed", "settings-action", exit_code=2)
             _show_error(error, _(str(failure)), password, confirm)
             return False
         _close(form.dialog)
@@ -180,6 +182,8 @@ def network_form(kit: Toolkit, actions: Actions, on_done: Callable[[], None]) ->
         try:
             actions.apply_network(address.get_text().strip(), int(port.get_value()))
         except (ValueError, OSError) as failure:
+            telemetry.reporter().error(failure, "settings-action")
+            telemetry.reporter().event("operation.failed", "settings-action", exit_code=2)
             _show_error(error, _(str(failure)), address, port)
             return False
         _close(form.dialog)

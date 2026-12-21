@@ -14,7 +14,7 @@ import importlib
 import sys
 from collections.abc import Callable
 
-from wayland_vnc import i18n, runtime
+from wayland_vnc import i18n, runtime, telemetry
 from wayland_vnc.i18n import _
 from wayland_vnc.settings import Actions, ConnectInfo, Option, ServerConfig, Status, connect_info
 from wayland_vnc.settings_dialogs import Toolkit, language_dialog, open_for
@@ -460,6 +460,7 @@ def build_window(application, actions: Actions, *, on_choose: Callable | None = 
 
     def done(key: str):
         """Confirm a committed change with a toast, then redraw from real state."""
+        telemetry.reporter().event("operation.completed", "settings-action")
         text = TOASTS.get(key)
         if text is not None:
             overlay.add_toast(adw.Toast(title=text()))
@@ -468,6 +469,8 @@ def build_window(application, actions: Actions, *, on_choose: Callable | None = 
     def report(error: Exception) -> None:
         """A failed action: say why in a toast, and redraw from what is really so on
         the next idle (never inside the failing widget's own signal dispatch)."""
+        telemetry.reporter().error(error, "settings-action")
+        telemetry.reporter().event("operation.failed", "settings-action", exit_code=2)
         overlay.add_toast(adw.Toast(title=_(str(error))))
         _on_next_idle(refresh)
 
@@ -505,10 +508,14 @@ def build_window(application, actions: Actions, *, on_choose: Callable | None = 
 
 def main(argv: list[str] | None = None, *, application_factory=None, actions=None) -> int:
     """Run the settings application; factories are injectable so the wiring is testable."""
+    monitor = telemetry.reporter()
+    monitor.event("operation.started", "settings")
     if application_factory is None:
         try:
             adw, _ = _load_gtk()
         except RuntimeError as error:
+            monitor.error(error, "settings")
+            monitor.event("operation.failed", "settings", exit_code=2)
             # The GUI is optional: report what to install, without an import traceback.
             print(str(error), file=sys.stderr)
             return 2
@@ -519,4 +526,8 @@ def main(argv: list[str] | None = None, *, application_factory=None, actions=Non
     # already in the right language rather than flashing English and re-rendering.
     i18n.activate(i18n.read_language(resolved.directory))
     application.connect("activate", lambda app: build_window(app, resolved).present())
-    return application.run(argv)
+    result = application.run(argv)
+    monitor.event(
+        "operation.completed" if result == 0 else "operation.failed", "settings", exit_code=result
+    )
+    return result

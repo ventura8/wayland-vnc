@@ -7,10 +7,11 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from collections.abc import Callable
 from pathlib import Path
 
-from wayland_vnc import runtime
+from wayland_vnc import runtime, telemetry
 from wayland_vnc.backends import BACKENDS, get_backend
 from wayland_vnc.installer import install, uninstall
 from wayland_vnc.probe import collect, report
@@ -19,6 +20,11 @@ from wayland_vnc.probe import collect, report
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     subcommands = parser.add_subparsers(dest="command", required=True)
+    monitor = subcommands.add_parser("telemetry", help="Show telemetry status or send test signals")
+    monitor.add_argument("--json", action="store_true")
+    monitor.add_argument(
+        "--test", action="store_true", help="Send synthetic signals to enabled destinations"
+    )
     for name in ("doctor", "status"):
         subcommands.add_parser(name).add_argument("--json", action="store_true")
     setup = subcommands.add_parser("setup", help="Stage package files in a non-root tree")
@@ -112,7 +118,7 @@ def _set_password(args: argparse.Namespace, directory: Path) -> dict:
 def _serving(args: argparse.Namespace) -> dict:
     directory = runtime.config_dir()
     if args.command == "serve":
-        runtime.serve(host=runtime.Host(shutil.which, os.execv))
+        runtime.serve(host=runtime.Host(shutil.which, _exec_server))
         return {"schema_version": 1, "message": "started"}  # pragma: no cover - serve execs
     if args.command == "set-password":
         return _set_password(args, directory)
@@ -132,6 +138,12 @@ def _serving(args: argparse.Namespace) -> dict:
             f"systemctl --user {verb} wayland-vnc.service"
         ),
     }
+
+
+def _exec_server(path: str, argv: list[str]) -> None:
+    """Drain Python signals before the native server replaces this process."""
+    telemetry.reporter().flush()
+    os.execv(path, argv)
 
 
 def _staging(args: argparse.Namespace) -> dict:
@@ -155,6 +167,50 @@ SERVING = frozenset({"serve", "set-password", "provision", "start", "stop"})
 
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
+    monitor = telemetry.reporter()
+    if args.command == "telemetry":
+        return _telemetry(args, monitor)
+    started = time.monotonic()
+    monitor.event("operation.started", args.command)
+    result = _execute(args)
+    monitor.event(
+        "operation.completed" if result == 0 else "operation.failed",
+        args.command,
+        duration_ms=(time.monotonic() - started) * 1000,
+        exit_code=result,
+    )
+    return result
+
+
+def _telemetry(args, monitor):
+    if args.test:
+        monitor.environment = "test"
+        monitor.event("operation.completed", "smoke")
+        try:
+            raise RuntimeError("Synthetic telemetry verification")
+        except RuntimeError as error:
+            monitor.error(error, "smoke")
+        monitor.close()
+    result = {
+        "schema_version": 1,
+        "enabled": dict(monitor.enabled),
+        "errors": "errors" in monitor.destinations,
+        "analytics": "analytics" in monitor.destinations,
+        "environment": monitor.environment,
+        "release": monitor.release,
+        "delivery": dict(monitor.counts),
+        "message": (
+            "Telemetry defaults on with valid ingestion configuration. "
+            "Set WAYLAND_VNC_TELEMETRY_ERRORS=0 and WAYLAND_VNC_TELEMETRY_ANALYTICS=0 to opt out."
+        ),
+    }
+    _emit(result, args.json)
+    if args.test and monitor.counts["sent"] != len(monitor.destinations):
+        return 2
+    return 0 if not args.test or monitor.destinations else 2
+
+
+def _execute(args: argparse.Namespace) -> int:
     if args.command in ("doctor", "status"):
         return _diagnostic(args)
     handler = _serving if args.command in SERVING else _staging
@@ -169,6 +225,7 @@ def main(argv: list[str] | None = None) -> int:
         # timeout raises SubprocessError, which is not an OSError.
         subprocess.SubprocessError,
     ) as error:
+        telemetry.reporter().error(error, args.command)
         _emit({"schema_version": 1, "error": str(error)}, getattr(args, "json", False))
         return 2
     _emit(result, args.json)

@@ -35,6 +35,13 @@ ok "doctor emits a versioned, unqualified diagnostic"
 "$CLI" status >/dev/null 2>&1 || true
 ok "status runs read-only"
 
+echo "== happy: telemetry opt-out =="
+telemetry_out=$(WAYLAND_VNC_TELEMETRY_ERRORS=0 WAYLAND_VNC_TELEMETRY_ANALYTICS=0 "$CLI" telemetry --json)
+printf '%s' "$telemetry_out" | python3 -c \
+  'import json,sys; d=json.load(sys.stdin); assert not d["errors"] and not d["analytics"]' ||
+  fail "telemetry opt-out was not respected"
+ok "packaged telemetry imports and honors both opt-outs"
+
 echo "== happy: provisioning =="
 printf 'smokepw1\nsmokepw1\n' | "$CLI" set-password --username vnc --stdin >/dev/null
 ok "set-password stored a credential"

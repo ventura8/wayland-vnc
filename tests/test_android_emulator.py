@@ -141,6 +141,12 @@ def test_the_container_uses_the_hosts_console_token(lab):
     assert token.read_text(encoding="utf-8") == "hosttoken123"
 
 
+def test_container_preserves_the_api36_labs_four_gib_memory_budget(lab):
+    result = _run(lab, "start", str(lab["sdk"]))
+    assert result.returncode == 0, result.stderr
+    assert "-memory 4096" in _docker_run(lab)
+
+
 def test_a_missing_token_is_created_private_before_the_container_starts(lab):
     _run(lab, "start", str(lab["sdk"]))
     token = lab["home"] / ".emulator_console_auth_token"

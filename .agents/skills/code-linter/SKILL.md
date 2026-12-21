@@ -8,7 +8,9 @@ description: >-
 # Code Linter Skill
 
 Lint every Python module, shell script, container file, YAML workflow, and Markdown
-document in this repository. **No suppressions of any kind are allowed** — never add
+document in this repository. Generated `.venv` dependency licenses, like vendor
+and artifact output, are outside the owned-document scan; do not exclude owned files.
+**No suppressions of any kind are allowed** — never add
 `# noqa`, `# pylint: disable`, `# type: ignore`, `# shellcheck disable`, an
 `ignore` directive, a `NOSONAR` comment, a SonarQube issue resolved as "won't fix" or
 "false positive", or a `[tool.ruff.lint.per-file-ignores]` (or any other per-file

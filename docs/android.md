@@ -29,7 +29,8 @@ valid frame" and recorded the viewer as "unknown", which read as a viewer defect
 
 Without a display, `scripts/android-emulator.sh start /path/to/Android/Sdk` runs the
 same AVD headless in a container (`stop`, `status`), unprivileged and with KVM. It
-hands the container the host's console token (`~/.emulator_console_auth_token`,
+uses the same 4 GiB memory budget as the AVD configuration; a 2 GiB command-line
+override caused Android system/launcher ANRs during a fresh API 36 run. It hands the container the host's console token (`~/.emulator_console_auth_token`,
 created if missing): the emulator otherwise writes a fresh token into the container's
 own home, and the host's `adb emu`, which the gestures and the rotation go through,
 is refused. `start` clears the lock files a lab stopped from outside leaves in the AVD
@@ -37,6 +38,12 @@ directory, but only when no emulator is running the AVD (launched as `-avd` or `
 `stop` acts only while the lab container runs -- the console at `emulator-5554` may
 otherwise be another emulator's -- and shuts the emulator down through its console
 before falling back to `docker stop`.
+
+When a personal device already uses the host's ADB server, keep the lab on a separate
+server: export `ADB_SERVER_SOCKET=tcp:localhost:5038` and
+`ADB_VENDOR_KEYS="$PWD/artifacts/android/user/adbkey"`, then start the SDK's `adb
+start-server`. Preserve these variables for staging, provisioning, qualification and
+stopping the lab. Do not kill the personal-device server to change its keys.
 
 ## Provisioning the viewer: mirrors are permitted, RealVNC's signature is mandatory
 

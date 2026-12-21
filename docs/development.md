@@ -1,5 +1,19 @@
 # Development
 
+## GNOME control tool
+
+When `wayland-vnc-grd` is installed, provisioning and password changes prefer
+`/opt/wayland-vnc/grd/bin/grdctl`. A distribution's `/usr/bin/grdctl` may be RDP-only
+even while our private daemon serves VNC. Fall back to the distribution tool only
+when the private executable is unavailable. The runtime tests cover both choices.
+
+The hardware-validation runner passes its disposable viewer password to the
+connection-file helper over stdin, never through process arguments.
+
+The container Markdown linter scans all owned documents, including new untracked
+files. Generated `.venv` dependency licenses are excluded alongside vendor and
+artifact directories; their upstream formatting is not a project lint defect.
+
 The packages install a working product: a hardened systemd **user** unit that runs
 WayVNC inside the logged-in Wayland session, enabled and started at install, with a
 random viewer password generated on first start. `serve` fails closed on anything but
@@ -139,3 +153,8 @@ To see the window in a language without changing your session:
 ```bash
 WAYLAND_VNC_LOCALEDIR=build/locale LANGUAGE=ro wayland-vnc-settings
 ```
+
+GNOME provisioning enables VNC only after password authentication and the credential
+are configured. Explicitly setting a password also restarts the daemon when the
+stored secret already matches, completing an interrupted prior update; this can
+interrupt existing viewer connections even when reapplying the same password.

@@ -28,7 +28,7 @@ and full multi-format packaging (deb, rpm, Arch, AppImage, Flatpak, Snap) with P
 GitHub release automation.
 
 - **Version single source of truth**: the release number lives only in the repo-root
-  [`VERSION`](VERSION) file (currently `1.0.4`, displayed as `v1.0.4`). After bumping
+  [`VERSION`](VERSION) file (currently `1.0.5`, displayed as `v1.0.5`). After bumping
   `VERSION`, run [`scripts/sync-version.py`](scripts/sync-version.py) so
   `pyproject.toml` `[project] version` matches; `--full` runs `--check` and fails if
   they diverge. The deb/rpm/Arch builders read `VERSION` at build time. Cut notes with
@@ -49,7 +49,9 @@ GitHub release automation.
   exact commit that gets tagged (`docs/evidence-store.md`); an amend after the run
   invalidates every record.
 - Mark missing tests/prerequisites `blocked` / `not-run` with a reason — never a pass
-  or a silent skip. No stable release before all targets qualify.
+  or a silent skip. No stable release before all targets qualify, except the
+  maintainer-authorized v1.0.5 publication exception of 21 December 2026. That version
+  is a normal release with incomplete qualification disclosed; no support claim changes.
 - Never commit credentials, APKs, viewer binaries, personal screenshots, keys, or
   troubleshooting logs. `artifacts/` is Git-ignored; the fixture password is never
   printed or passed on a command line.

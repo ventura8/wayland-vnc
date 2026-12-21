@@ -72,18 +72,15 @@ phase makes the whole run `incomplete`, and any failed phase makes it `failed`. 
 run that is `incomplete` has not validated this desktop; say so rather than
 reporting it as a pass.
 
-## Known blocked path: the grd backend
+## GNOME backend validation
 
-On GNOME, `serve` delegates to GNOME Remote Desktop. Its VNC password lives in the
-login keyring, and on Ubuntu's `gnome-remote-desktop 50.2+vnc` a password stored via
-`grdctl vnc set-password` is not accepted by the running server for a standard VncAuth
-handshake -- verified by setting a known password, restarting the daemon, and offering
-both the raw string and the GVariant-quoted form the keyring actually holds; both were
-refused. The viewer phases are therefore `blocked` on a grd host.
-
-Prove the viewer path on a **wayvnc** backend instead, where the credential is our own
-file: a wlroots desktop (Sway, Hyprland, labwc), or the KVM Hyprland guest
-(`scripts/kvm/build-hyprland-guest.sh`), which has passed with this exact viewer.
+The historical distribution-daemon password failure is not a blanket GNOME blocker.
+On 21 December 2026 the authorized hardware run with the bundled VNC-capable daemon
+passed actual RealVNC frames, password rejection, LAN opt-in/out and package lifecycle.
+Provisioning and password updates must prefer `/opt/wayland-vnc/grd/bin/grdctl`:
+newer distribution `grdctl` builds may support only RDP. Fall back only if the bundled
+executable is unavailable. Record the observed phases on each machine; this lifecycle
+pass does not establish full fourteen-pair scenario qualification.
 
 ## The helpers are unit-tested
 
