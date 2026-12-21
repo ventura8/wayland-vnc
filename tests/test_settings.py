@@ -528,3 +528,13 @@ def test_set_credential_refuses_a_password_the_grd_backend_cannot_accept(tmp_pat
     with pytest.raises(ValueError, match="at most 8 characters"):
         actions.set_credential("vnc", "waytoolongpassword")
     assert not (tmp_path / runtime.CREDENTIALS_NAME).exists(), "nothing may be written"
+
+
+@pytest.mark.parametrize("failure", [PermissionError, UnicodeError])
+def test_unreadable_installed_version_is_unknown(monkeypatch, failure):
+    def fail_read(_path, **_kwargs):
+        raise failure("unreadable version")
+
+    monkeypatch.setattr(settings.Path, "is_file", lambda _path: True)
+    monkeypatch.setattr(settings.Path, "read_text", fail_read)
+    assert settings.product_version() == "unknown"

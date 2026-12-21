@@ -41,7 +41,7 @@ OPERATIONS = frozenset(
     }
 )
 EVENTS = frozenset({"operation.started", "operation.completed", "operation.failed"})
-HOST = re.compile(r"s[0-9]+\.[a-z0-9-]+\.betterstackdata\.com")
+HOST = re.compile(r"s[0-9]{1,62}\.[a-z0-9-]{1,63}\.betterstackdata\.com")
 
 
 @dataclass(frozen=True)
@@ -97,7 +97,7 @@ def post(destination: Destination, payload: bytes) -> bool:
     try:
         connection.request("POST", destination.path, payload, destination.headers)
         return 200 <= connection.getresponse().status < 300
-    except (OSError, http.client.HTTPException):
+    except (OSError, UnicodeError, http.client.HTTPException):
         return False
     finally:
         connection.close()
@@ -149,7 +149,11 @@ class Reporter:
         self.worker = None
         if self.destinations:
             self.worker = threading.Thread(target=self._deliver, name="telemetry", daemon=True)
-            self.worker.start()
+            try:
+                self.worker.start()
+            except RuntimeError:
+                self.worker = None
+                self.destinations = {}
 
     def _deliver(self):
         while not self.closed.is_set() or not self.pending.empty():
@@ -253,7 +257,6 @@ def reporter() -> Reporter:
         def unhandled(kind, value, trace):
             if not issubclass(kind, (KeyboardInterrupt, SystemExit)):
                 monitor.error(value, handled=False)
-                monitor.close()
             previous(kind, value, trace)
 
         def thread_unhandled(args):

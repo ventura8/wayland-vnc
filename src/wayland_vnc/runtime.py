@@ -528,12 +528,12 @@ def sync_backend_password(
     grdctl = grd_control(which)
     if backend != "grd" or grdctl is None:
         return None
-    if grd_password(run=run, which=which) == credentials.password:
-        # Already in force. Restarting would drop live sessions for no reason.
-        return "grd"
-    result = run([grdctl, "vnc", "set-password"], credentials.password + "\n")
-    if result.returncode != 0:
-        raise RuntimeError(result.stderr.strip() or "grdctl could not store the VNC password")
+    if grd_password(run=run, which=which) != credentials.password:
+        result = run([grdctl, "vnc", "set-password"], credentials.password + "\n")
+        if result.returncode != 0:
+            raise RuntimeError(result.stderr.strip() or "grdctl could not store the VNC password")
+    # A previous attempt may have stored the secret but stopped before restarting.
+    # Reapplying explicitly must also refresh the daemon's cached credential.
     systemctl = which("systemctl")
     if systemctl is not None:
         restarted = run([systemctl, "--user", "restart", GRD_UNIT])
@@ -606,7 +606,6 @@ def serve_grd(credentials: Credentials, host: Host, directory: Path | None = Non
         )
     if not _grd_vnc_enabled(gsettings, run):
         for args in (
-            [grdctl, "vnc", "enable"],
             [grdctl, "vnc", "set-auth-method", "password"],
             [grdctl, "vnc", "disable-view-only"],
         ):
@@ -617,6 +616,8 @@ def serve_grd(credentials: Credentials, host: Host, directory: Path | None = Non
         seeded = run([grdctl, "vnc", "set-password"], credentials.password + "\n")
         if seeded.returncode != 0:
             raise RuntimeError("could not seed the GNOME Remote Desktop VNC password")
+        if run([grdctl, "vnc", "enable"]).returncode != 0:
+            raise RuntimeError("could not enable GNOME Remote Desktop VNC")
         print(
             "wayland-vnc: enabled GNOME Remote Desktop VNC and set its password.", file=sys.stderr
         )

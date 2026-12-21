@@ -153,3 +153,8 @@ To see the window in a language without changing your session:
 ```bash
 WAYLAND_VNC_LOCALEDIR=build/locale LANGUAGE=ro wayland-vnc-settings
 ```
+
+GNOME provisioning enables VNC only after password authentication and the credential
+are configured. Explicitly setting a password also restarts the daemon when the
+stored secret already matches, completing an interrupted prior update; this can
+interrupt existing viewer connections even when reapplying the same password.

@@ -262,6 +262,9 @@ def test_serve_on_gnome_enables_a_disabled_grd_and_seeds_our_password(tmp_path):
     _serve_gnome(tmp_path, host)
     stored = runtime.read_credentials(tmp_path)
     assert (["vnc", "enable"], None) in calls
+    enable_index = calls.index((["vnc", "enable"], None))
+    password_index = next(i for i, (args, _) in enumerate(calls) if "set-password" in args)
+    assert password_index < enable_index
     assert (["vnc", "set-auth-method", "password"], None) in calls
     # Seeded over stdin, never argv.
     assert (["vnc", "set-password"], stored.password + "\n") in calls
@@ -477,8 +480,8 @@ def test_sync_backend_password_skips_a_backend_that_reads_our_config():
     assert runtime.sync_backend_password(creds, which=_tools, run=run, capabilities=WLR) is None
 
 
-def test_sync_backend_password_does_not_restart_when_nothing_changed(monkeypatch):
-    """Re-saving the same password must not drop live sessions for no reason."""
+def test_sync_backend_password_retry_refreshes_the_daemon_even_when_secret_matches(monkeypatch):
+    """A retry must finish a prior write that stopped before restarting the daemon."""
     calls = []
 
     def run(args, stdin=None):
@@ -488,7 +491,8 @@ def test_sync_backend_password_does_not_restart_when_nothing_changed(monkeypatch
     monkeypatch.setattr(runtime, "grd_password", lambda **_kw: "hunter2x")
     creds = runtime.Credentials("vnc", "hunter2x")
     assert runtime.sync_backend_password(creds, which=_tools, run=run, capabilities=GNOME) == "grd"
-    assert calls == [], "an unchanged password must touch neither grdctl nor systemd"
+    assert not any("set-password" in args for args, _ in calls)
+    assert (["/usr/bin/systemctl", "--user", "restart", runtime.GRD_UNIT], None) in calls
 
 
 @pytest.mark.parametrize(

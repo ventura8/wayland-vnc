@@ -170,7 +170,9 @@ def test_error_content_is_allowlisted(http_boundary):
     assert monitor.counts["dropped"] == 1
 
 
-@pytest.mark.parametrize("response", [301, 401, 429, 500, OSError, http.client.HTTPException])
+@pytest.mark.parametrize(
+    "response", [301, 401, 429, 500, OSError, UnicodeError, http.client.HTTPException]
+)
 def test_transport_does_not_follow_redirects_or_retry(monkeypatch, response):
     closed = []
 
@@ -234,7 +236,10 @@ def test_uncaught_handlers_preserve_previous_handlers(configured, monkeypatch):
     sys.excepthook(KeyboardInterrupt, KeyboardInterrupt(), None)
     sys.excepthook(RuntimeError, RuntimeError("secret"), None)
     assert original == ["thread", "thread", "main", "main"]
-    assert monitor.counts["sent"] == 2
+    assert not monitor.closed.is_set()
+    monitor.event("operation.completed", "settings")
+    monitor.close()
+    assert monitor.counts["sent"] == 3
 
 
 def test_status_is_safe_and_disabled_smoke_fails(monkeypatch, capsys):
@@ -262,3 +267,27 @@ def test_failed_exec_still_reports_the_failure(configured, monkeypatch):
     monitor.close()
     assert monitor.counts["sent"] == 2
     assert b"private" not in b"".join(call[3] for call in configured)
+
+
+@pytest.mark.parametrize(
+    "host",
+    ["s" + "1" * 63 + ".eu.betterstackdata.com", "s123." + "a" * 64 + ".betterstackdata.com"],
+)
+def test_oversized_dns_labels_disable_only_the_invalid_destination(host):
+    env = dict(ENV, WAYLAND_VNC_BETTER_STACK_HOST=host)
+    assert set(telemetry.destinations(env)) == {"errors"}
+    env = dict(ENV, WAYLAND_VNC_BETTER_STACK_DSN=f"https://key@{host}/123")
+    assert set(telemetry.destinations(env)) == {"analytics"}
+
+
+def test_worker_start_failure_disables_optional_telemetry(monkeypatch, http_boundary):
+    def fail(_thread):
+        raise RuntimeError("cannot start new thread")
+
+    monkeypatch.setattr(threading.Thread, "start", fail)
+    monitor = telemetry.Reporter(ENV)
+    monitor.event("operation.started", "settings")
+    monitor.close()
+    assert monitor.worker is None
+    assert monitor.destinations == {}
+    assert http_boundary == []

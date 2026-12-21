@@ -37,8 +37,8 @@ destinations. An invalid DSN does not disable independently configured analytics
 `wayland-vnc telemetry --test --json` sends one synthetic error and one synthetic
 analytics event to whichever channels are enabled, always tagged `environment=test`
 and `operation=smoke`. It exits nonzero when nothing is enabled or a send did not
-complete successfully. HTTP success alone is not proof: find both events in Better
-Stack with the exact release, environment and operation before relying on the setup.
+complete successfully. HTTP success alone is not proof: find the event for each enabled channel in Better Stack with the exact release,
+environment and operation before relying on the setup.
 
 ## Data contract and privacy
 
@@ -72,7 +72,8 @@ represent retained signals, not exact operation totals or unbiased failure rates
 The queue has no disk spool or retry mechanism. HTTP failures, rate limits and full
 queues can lose events. There is no cross-process or account-wide spending cap.
 DNS or TLS stalls may outlive the socket timeout, but only on the daemon worker;
-the UI does not wait for each send. Shutdown can abandon pending events.
+the UI does not wait for each send. Failure to start the worker disables telemetry
+without preventing application startup. GTK callback errors keep reporting active. Shutdown can abandon pending events.
 
 Python drains before `exec` transfers control to a native VNC server. A launch
 attempt is not a successful connection. Native server crashes, C-level crashes,
